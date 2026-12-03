@@ -20,12 +20,30 @@
                 <TextBlock
                     FontSize="12"
                     Foreground="{StaticResource SoftMutedInkBrush}"
-                    Text="任务只写进每日笔记。这里配置库位置、桌面行为和 AI 接口。"
+                    Text="外观、每日笔记和桌面偏好。"
                     TextWrapping="Wrap" />
             </StackPanel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
                 <StackPanel Spacing="14" Padding="0,4,6,10">
+
+                    <Border Style="{StaticResource SoftSettingsCardStyle}">
+                        <muxc:RadioButtons x:Name="AppearanceOptions" MaxColumns="2"
+                                          xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+                                          AutomationProperties.Name="外观配色">
+                            <muxc:RadioButtons.Resources>
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="SoftAccentBrush" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="SoftAccentBrush" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                            </muxc:RadioButtons.Resources>
+                            <muxc:RadioButtons.Header>
+                                <TextBlock Style="{StaticResource SoftSettingsSectionTitleStyle}" Text="外观" />
+                            </muxc:RadioButtons.Header>
+                        </muxc:RadioButtons>
+                    </Border>
 
                     <Border Style="{StaticResource SoftSettingsCardStyle}">
                         <StackPanel Spacing="8">
@@ -67,9 +85,12 @@
                     <Border Style="{StaticResource SoftSettingsCardStyle}">
                         <StackPanel Spacing="8">
                             <TextBlock Style="{StaticResource SoftSettingsSectionTitleStyle}" Text="桌面" />
-                            <CheckBox x:Name="AlwaysOnTopBox" Content="窗口置顶" Foreground="{StaticResource SoftInkBrush}" />
-                            <CheckBox x:Name="MinimizeToTrayBox" Content="关闭窗口时最小化到托盘（托盘可退出）" Foreground="{StaticResource SoftInkBrush}" />
-                            <CheckBox x:Name="StartMinimizedBox" Content="启动时先最小化到托盘" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="AlwaysOnTopBox" AutomationProperties.Name="窗口置顶"
+                                          OffContent="窗口置顶" OnContent="窗口置顶" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="MinimizeToTrayBox" AutomationProperties.Name="关闭窗口时最小化到托盘（托盘可退出）"
+                                          OffContent="关闭窗口时最小化到托盘（托盘可退出）" OnContent="关闭窗口时最小化到托盘（托盘可退出）" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="StartMinimizedBox" AutomationProperties.Name="启动时先最小化到托盘"
+                                          OffContent="启动时先最小化到托盘" OnContent="启动时先最小化到托盘" Foreground="{StaticResource SoftInkBrush}" />
                             <TextBlock Style="{StaticResource SoftSettingsLabelStyle}" Text="全局热键" />
                             <TextBox x:Name="HotkeyBox" Style="{StaticResource SoftSettingsFieldStyle}" PlaceholderText="点击后按下组合键，留空停用" IsReadOnly="True" KeyDown="HotkeyBox_KeyDown" />
                             <TextBlock FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" Text="默认 Ctrl+Shift+D：显示窗口并聚焦添加框。留空或按 Delete 停用。支持 Ctrl/Shift/Alt + 字母或 F1–F12。" TextWrapping="Wrap" />
@@ -82,10 +103,13 @@
                     <Border Style="{StaticResource SoftSettingsCardStyle}">
                         <StackPanel Spacing="8">
                             <TextBlock Style="{StaticResource SoftSettingsSectionTitleStyle}" Text="提醒与反馈" />
-                            <CheckBox x:Name="ReminderSoundBox" Content="提醒时播放提示音" Foreground="{StaticResource SoftInkBrush}" />
-                            <CheckBox x:Name="ReminderToastOnlyBox" Content="只用系统通知，不弹出窗口" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="ReminderSoundBox" AutomationProperties.Name="提醒时播放提示音"
+                                          OffContent="提醒时播放提示音" OnContent="提醒时播放提示音" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="ReminderToastOnlyBox" AutomationProperties.Name="只用系统通知，不弹出窗口"
+                                          OffContent="只用系统通知，不弹出窗口" OnContent="只用系统通知，不弹出窗口" Foreground="{StaticResource SoftInkBrush}" />
                             <TextBlock FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" Text="到点在右下角弹出，不拉起主窗口，也不改笔记里的任务。需要本程序开着或在托盘；退出后不补响，再次打开会补上 12 小时内错过的。" TextWrapping="Wrap" />
-                            <CheckBox x:Name="ConfettiBox" Content="完成当天任务时撒花" Foreground="{StaticResource SoftInkBrush}" />
+                            <ToggleSwitch x:Name="ConfettiBox" AutomationProperties.Name="完成当天任务时撒花"
+                                          OffContent="完成当天任务时撒花" OnContent="完成当天任务时撒花" Foreground="{StaticResource SoftInkBrush}" />
                         </StackPanel>
                     </Border>
 
@@ -104,8 +128,12 @@
                             <TextBlock FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" Text="密钥以明文保存在本机 %AppData%\DayList\settings.json。" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource SoftSettingsLabelStyle}" Text="模型" />
                             <TextBox x:Name="ModelBox" Style="{StaticResource SoftSettingsFieldStyle}" PlaceholderText="gpt-4o-mini" TextChanged="FieldChanged" />
-                            <Button HorizontalAlignment="Left" Click="TestConnection_Click" Content="测试连接" CornerRadius="10" />
-                            <TextBlock x:Name="TestResultText" FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="TestConnectionButton" Click="TestConnection_Click" Content="测试连接" CornerRadius="10" />
+                                <ProgressRing x:Name="ConnectionRing" Width="18" Height="18" IsActive="False"
+                                              Visibility="Collapsed" AutomationProperties.Name="正在测试连接" />
+                            </StackPanel>
+                            <TextBlock x:Name="TestResultText" AutomationProperties.LiveSetting="Polite" FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                             <TextBlock x:Name="PreviewText" FontSize="12" Foreground="{StaticResource SoftMutedInkBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>

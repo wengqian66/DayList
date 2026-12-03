@@ -102,16 +102,17 @@ public static class CarryOverOffer
                 latest[key] = done.Date;
         }
 
+        var retired = LinkedSources(links, doneList.Select(done => (done.CarryId, (DateOnly?)done.Date)));
         var pending = new List<OverdueTaskItem>(open.Count);
         foreach (var item in open)
         {
             var text = OverdueIdentity.IdentityText(item.Text, item.Attachments);
             if (text.Length == 0)
                 continue;
-            var key = (DayTaskCategory.Normalize(item.Category), text);
+            var key = (Category: DayTaskCategory.Normalize(item.Category), Text: text);
             if (latest.TryGetValue(key, out var doneOn) && doneOn > item.Date)
                 continue;
-            if (RetiredByLineage(item, doneList, links))
+            if (retired.Count > 0 && retired[(item.Date, key.Category, text)].Any(link => link.PointsAt(item)))
                 continue;
             pending.Add(item);
         }
@@ -119,24 +120,34 @@ public static class CarryOverOffer
         return pending;
     }
 
-    private static bool RetiredByLineage(
-        OverdueTaskItem item,
-        IReadOnlyList<FinishedTaskRef> finished,
-        CarryLinkTable? links)
+    private static ILookup<(DateOnly Date, string Category, string Identity), CarryLink> LinkedSources(
+        CarryLinkTable? table, IEnumerable<(string Id, DateOnly? FinishedOn)> references)
     {
-        if (links is null)
-            return false;
-
-        foreach (var done in finished)
+        IEnumerable<CarryLink> Resolve()
         {
-            if (done.Date <= item.Date)
-                continue;
-            var link = links.Find(done.CarryId);
-            if (link is not null && link.PointsAt(item))
-                return true;
+            if (table?.Links is not { Count: > 0 } links)
+                yield break;
+
+            var byId = new Dictionary<string, CarryLink>(StringComparer.Ordinal);
+            foreach (var link in links)
+            {
+                if (link is null)
+                    continue;
+                var id = CarryMarker.Normalize(link.CarryId);
+                if (id.Length > 0)
+                    byId[id] = link; // The last stored link wins, as in CarryLinkTable.Find.
+            }
+
+            foreach (var (id, finishedOn) in references)
+            {
+                if (byId.TryGetValue(CarryMarker.Normalize(id), out var link)
+                    && (finishedOn is null || finishedOn > link.SourceDate))
+                    yield return link;
+            }
         }
 
-        return false;
+        return Resolve().Distinct().ToLookup(link =>
+            (link.SourceDate, DayTaskCategory.Normalize(link.Category), link.SourceIdentity));
     }
 
     /// <summary>
@@ -148,9 +159,46 @@ public static class CarryOverOffer
         if (itemDates.Count == 0)
             return YesterdayLabel;
 
-        var yesterday = today.AddDays(-1);
-        var label = itemDates.All(date => date == yesterday) ? YesterdayLabel : EarlierLabel;
+        var label = itemDates.All(date => date.DayNumber == today.DayNumber - 1) ? YesterdayLabel : EarlierLabel;
         return $"{label} {itemDates.Count} 项";
+    }
+
+    private sealed class TodayIndex
+    {
+        private readonly HashSet<(string Category, string Title)> _titles = new();
+        private readonly Dictionary<string, HashSet<string>> _attachments = new(StringComparer.Ordinal);
+
+        public TodayIndex(IEnumerable<TodayTaskRef> tasks)
+        {
+            foreach (var task in tasks)
+            {
+                var category = DayTaskCategory.Normalize(task.Category);
+                var title = CarryMarker.Visible(task.Text);
+                if (title.Length > 0)
+                    _titles.Add((category, title));
+                else if (!string.IsNullOrEmpty(task.AttachmentKey))
+                {
+                    if (!_attachments.TryGetValue(category, out var files))
+                        _attachments[category] = files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    files.Add(task.AttachmentKey);
+                }
+            }
+        }
+
+        public bool Contains(OverdueTaskItem item)
+        {
+            var category = DayTaskCategory.Normalize(item.Category);
+            var title = CarryMarker.Visible(item.Text);
+            return title.Length > 0
+                ? _titles.Contains((category, title))
+                : _attachments.TryGetValue(category, out var files) && files.Contains(OverdueIdentity.AttachmentKey(item.Attachments));
+        }
+    }
+
+    public static IReadOnlyList<OverdueTaskItem> Absorbed(IReadOnlyList<OverdueTaskItem> open, IEnumerable<TodayTaskRef> todayTasks)
+    {
+        var index = new TodayIndex(todayTasks);
+        return open.Where(index.Contains).ToList();
     }
 
     public static bool AlreadyOnToday(
@@ -196,6 +244,9 @@ public static class CarryOverOffer
         CarryLinkTable? links = null)
     {
         var todayList = todayTasks as IReadOnlyList<TodayTaskRef> ?? todayTasks.ToList();
+        var onToday = new TodayIndex(todayList);
+        var linked = LinkedSources(links, todayList.Select(task => (task.CarryId, (DateOnly?)null)));
+        var handled = memory.Date == today ? memory.Handled.ToHashSet() : null;
         var pending = new List<OverdueTaskItem>();
 
         // 「带入今日」 leaves the source line unchecked, so the same title is open on every
@@ -205,39 +256,25 @@ public static class CarryOverOffer
 
         foreach (var item in openBeforeToday)
         {
-            if (OverdueIdentity.IdentityText(item.Text, item.Attachments).Length == 0)
+            var key = CarryOverHandled.From(item);
+            if (key.Text.Length == 0 || onToday.Contains(item) || handled?.Contains(key) == true)
                 continue;
-            if (AlreadyOnToday(item, todayList, links))
-                continue;
-            if (memory.Covers(today, item))
+            if (linked.Count > 0 && linked[(key.Date, key.Category, key.Text)].Any(link => link.PointsAt(item)))
                 continue;
 
-            var key = OfferKey(item);
-            if (key.Text.Length > 0 && byOffer.TryGetValue(key, out var kept))
+            var offer = (key.Category, key.Text);
+            if (byOffer.TryGetValue(offer, out var kept))
             {
                 if (item.Date > pending[kept].Date)
                     pending[kept] = item;
                 continue;
             }
 
-            if (key.Text.Length > 0)
-                byOffer[key] = pending.Count;
+            byOffer[offer] = pending.Count;
             pending.Add(item);
         }
 
         return pending.OrderBy(item => item.Date).ToList();
-    }
-
-    /// <summary>
-    /// Identity used to collapse a copied-forward chain. The carry marker is stripped so the
-    /// copy and its source match; attachment-only lines fall back to their file names.
-    /// </summary>
-    private static (string Category, string Text) OfferKey(OverdueTaskItem item)
-    {
-        var text = CarryMarker.Visible(item.Text).Trim();
-        if (text.Length == 0)
-            text = OverdueIdentity.AttachmentKey(item.Attachments);
-        return (DayTaskCategory.Normalize(item.Category), text);
     }
 
     public static CarryOverMemory MarkHandled(
@@ -249,12 +286,11 @@ public static class CarryOverOffer
             ? memory.Handled.ToList()
             : new List<CarryOverHandled>();
 
+        var seen = kept.ToHashSet();
         foreach (var item in items)
         {
-            if (OverdueIdentity.IdentityText(item.Text, item.Attachments).Length == 0)
-                continue;
             var key = CarryOverHandled.From(item);
-            if (!kept.Contains(key))
+            if (key.Text.Length > 0 && seen.Add(key))
                 kept.Add(key);
         }
 
@@ -305,7 +341,9 @@ public static class CarryOverStore
         try
         {
             var json = File.ReadAllText(path);
-            return JsonSerializer.Deserialize<CarryOverMemory>(json, JsonOptions) ?? new CarryOverMemory();
+            var memory = JsonSerializer.Deserialize<CarryOverMemory>(json, JsonOptions) ?? new CarryOverMemory();
+            memory.Handled ??= new List<CarryOverHandled>();
+            return memory;
         }
         catch (JsonException)
         {

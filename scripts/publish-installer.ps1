@@ -4,13 +4,13 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\publish-installer.ps1
-  powershell -ExecutionPolicy Bypass -File scripts\publish-installer.ps1 -Version 1.2.12
+  powershell -ExecutionPolicy Bypass -File scripts\publish-installer.ps1 -Version 1.3.1
 #>
 [CmdletBinding()]
 param(
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
-    [string]$Version = "1.2.12",
+    [string]$Version = "1.3.1",
     [switch]$SkipPublish,
     [switch]$SkipInstaller
 )

@@ -78,7 +78,7 @@ internal static class InspirationFlowPresenter
                 MinHeight = 0,
                 CornerRadius = new CornerRadius(8)
             };
-            AutomationProperties.SetName(button, "编辑灵感");
+            AutomationProperties.SetName(button, $"编辑灵感 {item.Clock} {item.Text}");
             ToolTipService.SetToolTip(button, "点开后可以修改或删除");
             button.Click += (_, _) => editDay();
             items.Children.Add(button);

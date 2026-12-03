@@ -21,7 +21,8 @@
                     <Color x:Key="SoftAmberColor">#FFF3E0C4</Color>
                     <Color x:Key="SoftAmberInkColor">#FF8A5A20</Color>
                     <Color x:Key="SoftNavSelectedColor">#FFE7D9C4</Color>
-                    <Color x:Key="SoftPlaceholderColor">#666B5F52</Color>
+                    <Color x:Key="SoftAccentColor">#FF356C65</Color>
+                    <Color x:Key="SoftPlaceholderColor">#FF70655A</Color>
                     <!-- Activity heatmap: five warm steps, empty → busiest -->
                     <Color x:Key="SoftHeat0Color">#FFF0E8DC</Color>
                     <Color x:Key="SoftHeat1Color">#FFEBDCBE</Color>
@@ -40,7 +41,8 @@
                     <Color x:Key="SoftAmberColor">#FF4A3A22</Color>
                     <Color x:Key="SoftAmberInkColor">#FFD9A96B</Color>
                     <Color x:Key="SoftNavSelectedColor">#FF4A423A</Color>
-                    <Color x:Key="SoftPlaceholderColor">#66A9988A</Color>
+                    <Color x:Key="SoftAccentColor">#FF91C9BB</Color>
+                    <Color x:Key="SoftPlaceholderColor">#FFBAAA9B</Color>
                     <Color x:Key="SoftHeat0Color">#FF2E2822</Color>
                     <Color x:Key="SoftHeat1Color">#FF4A3A22</Color>
                     <Color x:Key="SoftHeat2Color">#FF6E5227</Color>
@@ -66,6 +68,36 @@
             <SolidColorBrush x:Key="SoftHeat3Brush" Color="{ThemeResource SoftHeat3Color}" />
             <SolidColorBrush x:Key="SoftHeat4Brush" Color="{ThemeResource SoftHeat4Color}" />
             <SolidColorBrush x:Key="SoftHeatLineBrush" Color="{ThemeResource SoftHeatLineColor}" />
+            <SolidColorBrush x:Key="SoftNavHoverBrush" Color="#203D3429" />
+            <SolidColorBrush x:Key="SoftNavPressedBrush" Color="#363D3429" />
+            <SolidColorBrush x:Key="SoftCountBrush" Color="#33A89070" />
+            <SolidColorBrush x:Key="SoftClockHoverBrush" Color="#FFDFCAA8" />
+            <SolidColorBrush x:Key="SoftClockPressedBrush" Color="#FFD2B68A" />
+            <LinearGradientBrush x:Key="SoftWorkspaceGradient" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FFF7F2EA" />
+                <GradientStop Offset="0.62" Color="#FFF7F2EA" />
+                <GradientStop Offset="1" Color="#FFF0E8DC" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SoftSidebarGradient" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#FFF0E8DC" />
+                <GradientStop Offset="1" Color="#FFF7F2EA" />
+            </LinearGradientBrush>
+
+            <Style x:Key="CompletionSweepStyle" TargetType="Border">
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="Opacity" Value="0" />
+                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Offset="0" Color="#533DA99C" />
+                            <GradientStop Offset="0.70" Color="#3046AC99" />
+                            <GradientStop Offset="0.92" Color="#60DFB272" />
+                            <GradientStop Offset="1" Color="#00DFB272" />
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- Typography tokens -->
             <FontFamily x:Key="DayListBodyFont">Segoe UI Variable, Segoe UI, Microsoft YaHei UI, Microsoft YaHei</FontFamily>
@@ -253,7 +285,13 @@
 
             <!-- Soft overlays: dialogs, flyouts, calendar, infobars -->
             <SolidColorBrush x:Key="SoftDialogScrimBrush" Color="#66000000" />
-            <SolidColorBrush x:Key="SoftAccentBrush" Color="#FF5B9BD5" />
+            <SolidColorBrush x:Key="SoftAccentBrush" Color="{ThemeResource SoftAccentColor}" />
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#FF356C65" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FF2E605A" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FF244E49" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="White" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="White" />
             <SolidColorBrush x:Key="SoftCalendarChromeBrush" Color="{ThemeResource SoftCreamDeepColor}" />
             <SolidColorBrush x:Key="SoftCalendarDayBrush" Color="{ThemeResource SoftCreamColor}" />
             <SolidColorBrush x:Key="SoftCalendarMarkedBrush" Color="{ThemeResource SoftAmberColor}" />
@@ -385,7 +423,7 @@
             <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="{ThemeResource SoftInkColor}" />
             <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{ThemeResource SoftInkColor}" />
             <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="{ThemeResource SoftInkColor}" />
-            <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#FF5B9BD5" />
+            <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="{ThemeResource SoftAccentColor}" />
 
             <Style x:Key="SoftComboBoxItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
                 <Setter Property="Background" Value="{StaticResource SoftCreamBrush}" />

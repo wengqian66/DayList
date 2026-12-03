@@ -121,7 +121,7 @@ internal static class HeatmapPanel
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Background = future ? Transparent() : HeatBrush(level),
-            BorderBrush = future ? Transparent() : LineBrush(),
+            BorderBrush = day == today ? MutedBrush() : LineBrush(),
             BorderThickness = future ? new Thickness(0) : new Thickness(1)
         };
 
@@ -137,6 +137,9 @@ internal static class HeatmapPanel
                 ? $"完成 0 / 共 {count.Total} 项"
                 : $"完成 {count.Done} / 共 {count.Total} 项";
         ToolTipService.SetToolTip(cell, label + " · " + detail);
+        var restingOutline = cell.BorderBrush;
+        cell.PointerEntered += (_, _) => cell.BorderBrush = MutedBrush();
+        cell.PointerExited += (_, _) => cell.BorderBrush = restingOutline;
         cell.Tag = day;
         cell.Tapped += (_, e) =>
         {

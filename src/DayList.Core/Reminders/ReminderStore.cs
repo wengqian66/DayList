@@ -33,7 +33,7 @@ public static class ReminderSchedule
     public static readonly TimeSpan DefaultCatchUp = TimeSpan.FromHours(12);
 
     private static readonly Regex Clock = new(
-        @"^(?<h>\d{1,2}):(?<m>\d{2})$",
+        @"^(?<h>[0-9]{1,2}):(?<m>[0-9]{2})$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public static bool TryParseClock(string? text, out TimeOnly time)

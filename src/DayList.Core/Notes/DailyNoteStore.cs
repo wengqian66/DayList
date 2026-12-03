@@ -48,9 +48,19 @@ public static class DailyNoteStore
             true,
             document.SectionFound,
             document.SectionBody(),
-            document.Tasks.Select(task => task.Copy()).ToArray(),
+            document.Tasks.ToArray(),
             ContentHash.Of(bytes),
             inspirations);
+    }
+
+    internal static IReadOnlyList<DayTask> ReadTasks(AppSettings settings, DateOnly date)
+    {
+        var (path, _) = VaultLayout.Daily(settings, date);
+        if (!File.Exists(path))
+            return Array.Empty<DayTask>();
+
+        var (text, _) = Decode(File.ReadAllBytes(path));
+        return DailyNoteDocument.Parse(text, settings.SectionHeading).Tasks;
     }
 
     public static WriteResult WriteInspirations(AppSettings settings, DateOnly date, IReadOnlyList<InspirationEntry> entries)
@@ -89,14 +99,7 @@ public static class DailyNoteStore
         if (InspirationSection.SameHeading(settings.SectionHeading, settings.InspirationHeading))
             return Array.Empty<InspirationEntry>();
 
-        return InspirationSection.Read(text, settings.InspirationHeading)
-            .Select(entry => new InspirationEntry
-            {
-                TimeLabel = entry.TimeLabel,
-                Text = entry.Text,
-                RawLine = entry.RawLine
-            })
-            .ToArray();
+        return InspirationSection.Read(text, settings.InspirationHeading).ToArray();
     }
 
     public static WriteResult Write(AppSettings settings, DateOnly date, IReadOnlyList<DayTask> tasks)

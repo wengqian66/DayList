@@ -4,6 +4,7 @@ namespace DayList.Core;
 
 public sealed class AppSettings
 {
+    public string Appearance { get; set; } = "oat";
     public string VaultPath { get; set; } = "";
 
     public string DailyFolder { get; set; } = "";
@@ -80,6 +81,7 @@ public sealed class AppSettings
 
     public void Normalize()
     {
+        Appearance = string.IsNullOrWhiteSpace(Appearance) ? "oat" : Appearance.Trim();
         VaultPath = (VaultPath ?? "").Trim().TrimEnd('/', '\\');
         DailyFolder = (DailyFolder ?? "").Replace('\\', '/').Trim().Trim('/');
         DailyFilePattern = string.IsNullOrWhiteSpace(DailyFilePattern) ? "YYYY-MM-DD" : DailyFilePattern.Trim();
@@ -120,6 +122,7 @@ public sealed class AppSettings
     {
         var copy = new AppSettings
         {
+            Appearance = Appearance,
             VaultPath = VaultPath,
             DailyFolder = DailyFolder,
             DailyFilePattern = DailyFilePattern,

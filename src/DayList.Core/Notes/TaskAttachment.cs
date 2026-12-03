@@ -105,6 +105,9 @@ public static class TaskAttachmentSyntax
         if (string.IsNullOrEmpty(raw))
             return ("", attachments);
 
+        if (!raw.Contains('['))
+            return (raw, attachments);
+
         var marked = new System.Text.StringBuilder(raw.Length);
         var index = 0;
         while (index < raw.Length)

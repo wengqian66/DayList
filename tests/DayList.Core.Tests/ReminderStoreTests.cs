@@ -157,16 +157,17 @@ public class ReminderStoreTests
         var path = Path.Combine(Path.GetTempPath(), "daylist-reminders-" + Guid.NewGuid().ToString("N") + ".json");
         try
         {
-            var saved = ReminderStore.SetForTask(path, null, "拉伸", Day, new TimeOnly(23, 55));
+            var day = DateOnly.FromDateTime(DateTime.Now);
+            var saved = ReminderStore.SetForTask(path, null, "拉伸", day, new TimeOnly(23, 55));
             Assert.True(ReminderStore.MarkFired(path, saved.Id));
             Assert.True(ReminderStore.Find(path, saved.Id)!.Fired);
 
-            var now = new DateTime(2026, 10, 15, 23, 55, 0);
+            var now = day.ToDateTime(new TimeOnly(23, 55));
             Assert.True(ReminderStore.Snooze(path, saved.Id, now, 10));
             var snoozed = ReminderStore.Find(path, saved.Id);
             Assert.NotNull(snoozed);
             Assert.False(snoozed.Fired);
-            Assert.Equal(new DateOnly(2026, 10, 16), snoozed.Date);
+            Assert.Equal(day.AddDays(1), snoozed.Date);
             Assert.Equal("00:05", snoozed.Time);
 
             Assert.True(ReminderStore.Remove(path, saved.Id));

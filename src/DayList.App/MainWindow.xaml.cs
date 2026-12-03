@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
         _page = (MainPage)Content;
         _page.AttachHost(this);
         WindowChrome.Prepare(this, 1100, 860, 820, 600);
+        WindowChrome.ApplyTitleBarPalette(this, ThemeColors.Deep);
 
         var settings = SettingsStore.Load();
         WindowChrome.ApplyPlacement(this, settings, 1100, 860);

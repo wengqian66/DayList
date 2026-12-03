@@ -4,6 +4,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
+using Windows.UI;
 using WinRT.Interop;
 
 namespace DayList;
@@ -39,6 +40,27 @@ internal static class WindowChrome
         }
 
         TrySetIcon(window);
+    }
+
+    public static void ApplyTitleBarPalette(Window window, Color background)
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported()
+            || new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+            return;
+
+        var titleBar = window.AppWindow.TitleBar;
+        titleBar.BackgroundColor = background;
+        titleBar.ForegroundColor = ThemeColors.Ink;
+        titleBar.InactiveBackgroundColor = background;
+        titleBar.InactiveForegroundColor = ThemeColors.Muted;
+        titleBar.ButtonBackgroundColor = background;
+        titleBar.ButtonForegroundColor = ThemeColors.Ink;
+        titleBar.ButtonInactiveBackgroundColor = background;
+        titleBar.ButtonInactiveForegroundColor = ThemeColors.Muted;
+        titleBar.ButtonHoverBackgroundColor = ThemeColors.Selection;
+        titleBar.ButtonHoverForegroundColor = ThemeColors.Ink;
+        titleBar.ButtonPressedBackgroundColor = ThemeColors.Line;
+        titleBar.ButtonPressedForegroundColor = ThemeColors.Ink;
     }
 
     public static void ApplyPlacement(Window window, AppSettings settings, int fallbackWidth, int fallbackHeight)

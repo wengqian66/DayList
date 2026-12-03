@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using DayList.Core;
 
 namespace DayList;
 
@@ -9,13 +10,13 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        // Light-only. The dark palette was removed; keep the app on the cream theme
-        // regardless of the OS setting.
+        // The palettes tune the light workspace independently of the OS theme.
         RequestedTheme = ApplicationTheme.Light;
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        MorandiPalette.Apply(SettingsStore.Load().Appearance);
         Window = new MainWindow();
         Window.Activate();
     }

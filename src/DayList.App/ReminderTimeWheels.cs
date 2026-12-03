@@ -295,7 +295,12 @@ internal sealed class ReminderTimeWheels : StackPanel
 
         private void OnPreviewKeyDown(object? sender, KeyRoutedEventArgs e)
         {
-            if (e.Key == VirtualKey.Up)
+            if (e.Key is VirtualKey.Home or VirtualKey.End)
+            {
+                Center(e.Key == VirtualKey.Home ? 0 : _count - 1, animate: true);
+                e.Handled = true;
+            }
+            else if (e.Key == VirtualKey.Up)
             {
                 Step(-1);
                 e.Handled = true;
@@ -331,7 +336,7 @@ internal sealed class ReminderTimeWheels : StackPanel
             }
 
             _suppress = true;
-            var started = _scroll.ChangeView(null, target, null, !animate);
+            var started = _scroll.ChangeView(null, target, null, !animate || !SoftUi.AnimationsEnabled);
             if (!started)
             {
                 _suppress = false;

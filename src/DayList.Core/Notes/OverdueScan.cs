@@ -23,7 +23,7 @@ public static class OverdueIdentity
 {
     public static string AttachmentKey(IEnumerable<TaskAttachment>? attachments)
     {
-        if (attachments is null)
+        if (attachments is null or IReadOnlyCollection<TaskAttachment> { Count: 0 })
             return "";
 
         var names = new List<string>();
@@ -40,8 +40,11 @@ public static class OverdueIdentity
         return names.Count == 0 ? "" : "\u001e" + string.Join('\u001f', names);
     }
 
-    public static string IdentityText(string? text, IEnumerable<TaskAttachment>? attachments) =>
-        IdentityText(text, AttachmentKey(attachments));
+    public static string IdentityText(string? text, IEnumerable<TaskAttachment>? attachments)
+    {
+        var title = CarryMarker.Visible(text);
+        return title.Length > 0 ? title : AttachmentKey(attachments);
+    }
 
     public static string IdentityText(string? text, string? attachmentKey)
     {
@@ -82,28 +85,26 @@ public static class OverdueScan
         if (!settings.HasVault)
             return Array.Empty<OverdueTaskItem>();
 
-        var start = today.AddDays(-Math.Max(1, lookbackDays));
-        if (start.Year != today.Year || start.Month != today.Month)
-            start = new DateOnly(today.Year, today.Month, 1);
+        var start = today.AddDays(-Math.Min(today.Day - 1, Math.Max(1, lookbackDays)));
 
         var open = new List<OverdueTaskItem>();
         var finished = new List<FinishedTaskRef>();
         for (var day = start; day < today; day = day.AddDays(1))
         {
-            DailyNoteSnapshot snapshot;
+            IReadOnlyList<DayTask> tasks;
             try
             {
-                snapshot = DailyNoteStore.Read(settings, day);
+                tasks = DailyNoteStore.ReadTasks(settings, day);
             }
             catch
             {
                 continue;
             }
 
-            foreach (var task in snapshot.Tasks)
+            foreach (var task in tasks)
             {
                 var text = task.Text.Trim();
-                var attachments = task.Attachments.Select(item => item.Copy()).ToArray();
+                var attachments = task.Attachments;
                 if (OverdueIdentity.IdentityText(text, attachments).Length == 0)
                     continue;
 
@@ -127,7 +128,7 @@ public static class OverdueScan
                     task.Bullet,
                     task.DoneMark)
                 {
-                    Attachments = attachments
+                    Attachments = attachments.ToArray()
                 });
             }
         }

@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace DayList.Core;
 
 public static class DayTaskCategory
@@ -27,10 +25,6 @@ public static class DayTaskCategory
 
 public sealed class DayTask
 {
-    private static readonly Regex LineRegex = new(
-        @"^(?<indent>[ \t]*)(?<bullet>[-*+])[ \t]+\[(?<mark>[ xX])\](?<gap>[ \t]?)(?<text>.*)$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     public const int IndentStepSpaces = 2;
 
     public bool IsDone { get; set; }
@@ -86,20 +80,36 @@ public sealed class DayTask
 
     public static bool TryParseLine(string line, out DayTask task)
     {
-        var match = LineRegex.Match(line);
-        if (!match.Success)
-        {
-            task = null!;
+        ArgumentNullException.ThrowIfNull(line);
+        task = null!;
+        var indent = 0;
+        while (indent < line.Length && line[indent] is ' ' or '\t')
+            indent++;
+        if (indent >= line.Length || line[indent] is not ('-' or '*' or '+'))
             return false;
-        }
 
-        var mark = match.Groups["mark"].Value[0];
-        var (withoutMarker, carryId) = CarryMarker.Split(match.Groups["text"].Value);
+        var bracket = indent + 1;
+        while (bracket < line.Length && line[bracket] is ' ' or '\t')
+            bracket++;
+        if (bracket == indent + 1 || line.Length - bracket < 3 || line[bracket] != '[' || line[bracket + 2] != ']')
+            return false;
+        var mark = line[bracket + 1];
+        if (mark is not (' ' or 'x' or 'X'))
+            return false;
+
+        var start = bracket + 3;
+        if (start < line.Length && line[start] is ' ' or '\t')
+            start++;
+        var end = line.IndexOf('\n', start);
+        if (end >= 0 && end != line.Length - 1)
+            return false;
+        var body = end < 0 ? line[start..] : line[start..end];
+        var (withoutMarker, carryId) = CarryMarker.Split(body);
         var (text, attachments) = TaskAttachmentSyntax.Split(withoutMarker);
         task = new DayTask
         {
-            Indent = match.Groups["indent"].Value,
-            Bullet = match.Groups["bullet"].Value[0],
+            Indent = line[..indent],
+            Bullet = line[indent],
             IsDone = mark is 'x' or 'X',
             DoneMark = mark == 'X' ? 'X' : 'x',
             Text = text,

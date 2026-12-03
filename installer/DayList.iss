@@ -2,7 +2,7 @@
 ; Built by scripts/publish-installer.ps1
 #define MyAppName "DayList"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.12"
+  #define MyAppVersion "1.3.1"
 #endif
 #define MyAppPublisher "DayList"
 #define MyAppExeName "DayList.exe"

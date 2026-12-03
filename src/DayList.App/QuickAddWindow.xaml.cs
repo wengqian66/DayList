@@ -7,7 +7,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 using WinRT.Interop;
 using VirtualKey = Windows.System.VirtualKey;
@@ -40,6 +39,7 @@ public sealed partial class QuickAddWindow : Window
     private bool _activated;
     private bool _aiMode;
     private bool _busy;
+    private readonly CancellationTokenSource _lifetime = new();
 
     private QuickAddWindow()
     {
@@ -47,6 +47,12 @@ public sealed partial class QuickAddWindow : Window
         _settings = SettingsStore.Load();
         _plans = new PlanGenerationService(Http);
         Title = "快速添加";
+        Closed += (_, _) =>
+        {
+            _heightTimer?.Stop();
+            _lifetime.Cancel();
+            _lifetime.Dispose();
+        };
 
         if (AppWindow.Presenter is OverlappedPresenter presenter)
             presenter.IsAlwaysOnTop = true;
@@ -83,7 +89,9 @@ public sealed partial class QuickAddWindow : Window
         PopulateTimePickers();
         UpdateDateLabel();
         UpdateTimeLabel();
-        FadeIn(Content as FrameworkElement);
+        CaptureHeader.Loaded += (_, _) => InteractionMotion.Reveal(CaptureHeader, y: -12);
+        Input.Loaded += (_, _) => InteractionMotion.Reveal(Input, y: 14, delayMs: 32);
+        CaptureTools.Loaded += (_, _) => InteractionMotion.Reveal(CaptureTools, y: 18, delayMs: 62);
         // Activation can fire before the text box is in the visual tree; focus on Loaded too.
         Input.Loaded += (_, _) => FocusInput();
 
@@ -91,7 +99,7 @@ public sealed partial class QuickAddWindow : Window
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated)
             {
-                if (_activated)
+                if (_activated && !_busy)
                     Close();
                 return;
             }
@@ -155,29 +163,6 @@ public sealed partial class QuickAddWindow : Window
         });
     }
 
-    private static void FadeIn(FrameworkElement? root)
-    {
-        if (root is null)
-            return;
-
-        root.Opacity = 0;
-        root.Loaded += (_, _) =>
-        {
-            var fade = new DoubleAnimation
-            {
-                From = 0,
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(150)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(fade, root);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-            var storyboard = new Storyboard();
-            storyboard.Children.Add(fade);
-            storyboard.Begin();
-        };
-    }
-
     private void PopulateCategories()
     {
         CategoryPicker.Items.Add(DayTaskCategory.UncategorizedLabel);
@@ -219,7 +204,7 @@ public sealed partial class QuickAddWindow : Window
                 return;
             }
 
-            if (_aiMode)
+            if (_aiMode && !_busy)
             {
                 ExitAiMode();
                 return;
@@ -229,10 +214,22 @@ public sealed partial class QuickAddWindow : Window
             return;
         }
 
-        if (e.Key != VirtualKey.Enter || _busy)
+        if (e.Key != VirtualKey.Enter)
             return;
 
         e.Handled = true;
+        await SubmitAsync();
+    }
+
+    private async void Submit_Click(object sender, RoutedEventArgs e) => await SubmitAsync();
+
+    private void Input_TextChanged(object sender, TextChangedEventArgs e) =>
+        SubmitButton.IsEnabled = !_busy && !string.IsNullOrWhiteSpace(((TextBox)sender).Text);
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(Input.Text))
+            return;
         if (_aiMode)
         {
             await RunAiPlanAsync();
@@ -250,7 +247,7 @@ public sealed partial class QuickAddWindow : Window
 
         void Add(string label, DateOnly date)
         {
-            var item = new MenuFlyoutItem { Text = label };
+            var item = new RadioMenuFlyoutItem { Text = label, IsChecked = _date == date };
             item.Click += (_, _) =>
             {
                 _date = date;
@@ -278,10 +275,13 @@ public sealed partial class QuickAddWindow : Window
 
     private void EnterAiMode()
     {
+        if (TimePane.Visibility == Visibility.Visible)
+            HideTimePicker();
+        StatusText.Visibility = Visibility.Collapsed;
+        SubmitButton.Content = "生成";
         _aiMode = true;
         ModeChip.Visibility = Visibility.Visible;
         ModeChipText.Text = "AI 生成计划";
-        Input.Text = "";
         Input.PlaceholderText = "描述你想做的事，AI 会拆成带日期和分类的任务…";
         HintText.Text = "AI 生成计划模式：写一段自然语言，回车后让 AI 拆成任务并写进笔记。";
         SetButtonsEnabled(false);
@@ -292,9 +292,12 @@ public sealed partial class QuickAddWindow : Window
 
     private void ExitAiMode()
     {
+        if (_busy)
+            return;
+        StatusText.Visibility = Visibility.Collapsed;
+        SubmitButton.Content = "保存";
         _aiMode = false;
         ModeChip.Visibility = Visibility.Collapsed;
-        Input.Text = "";
         Input.PlaceholderText = "写点什么…";
         HintText.Text = "回车保存；日期、时间、分类用上面的按钮设置。";
         SetButtonsEnabled(true);
@@ -322,6 +325,7 @@ public sealed partial class QuickAddWindow : Window
         HourPicker.SelectedIndex = initial.Hour;
         MinutePicker.SelectedIndex = initial.Minute;
         TimePane.Visibility = Visibility.Visible;
+        InteractionMotion.Reveal(TimePane, y: -12);
         AnimateHeight(TimePaneHeight);
         HourPicker.Focus(FocusState.Programmatic);
     }
@@ -358,22 +362,26 @@ public sealed partial class QuickAddWindow : Window
         _animTo = target;
         _animCenterY = AppWindow.Position.Y + _animFrom / 2;
         _animStart = Environment.TickCount64;
+        if (!SoftUi.AnimationsEnabled)
+        {
+            _heightTimer?.Stop();
+            TickHeight(1);
+            return;
+        }
 
         if (_heightTimer is null)
         {
             _heightTimer = DispatcherQueue.CreateTimer();
             _heightTimer.Interval = TimeSpan.FromMilliseconds(15);
             _heightTimer.IsRepeating = true;
-            _heightTimer.Tick += (_, _) => TickHeight();
+            _heightTimer.Tick += (_, _) => TickHeight(Math.Clamp((Environment.TickCount64 - _animStart) / 170.0, 0, 1));
         }
 
         _heightTimer.Start();
     }
 
-    private void TickHeight()
+    private void TickHeight(double t)
     {
-        var elapsed = Environment.TickCount64 - _animStart;
-        var t = Math.Clamp(elapsed / 170.0, 0, 1);
         var eased = 1 - Math.Pow(1 - t, 3);
         var height = (int)Math.Round(_animFrom + (_animTo - _animFrom) * eased);
         try
@@ -407,7 +415,11 @@ public sealed partial class QuickAddWindow : Window
         if (_busy)
             return;
 
+        var token = _lifetime.Token;
         _busy = true;
+        Input.IsReadOnly = true;
+        SubmitButton.IsEnabled = AiButton.IsEnabled = ModeChip.IsEnabled = false;
+        SubmitButton.Content = "生成中";
         ShowStatus("正在用 AI 拆解计划…", isError: false);
         try
         {
@@ -416,7 +428,9 @@ public sealed partial class QuickAddWindow : Window
                 text,
                 DateOnly.FromDateTime(DateTime.Now),
                 _settings.TaskCategories,
-                CancellationToken.None);
+                token);
+            if (token.IsCancellationRequested)
+                return;
 
             if (result.Status == PlanGenerateStatus.Ok)
             {
@@ -429,11 +443,18 @@ public sealed partial class QuickAddWindow : Window
         }
         catch (Exception ex)
         {
-            ShowStatus("生成失败：" + ex.Message, isError: true);
+            if (!token.IsCancellationRequested)
+                ShowStatus("生成失败：" + ex.Message, isError: true);
         }
         finally
         {
             _busy = false;
+            if (!token.IsCancellationRequested)
+            {
+                SubmitButton.Content = "生成";
+                Input.IsReadOnly = false;
+                SubmitButton.IsEnabled = AiButton.IsEnabled = ModeChip.IsEnabled = true;
+            }
         }
     }
 
@@ -449,9 +470,9 @@ public sealed partial class QuickAddWindow : Window
     private void Save()
     {
         var text = (Input.Text ?? "").Trim();
-        if (text.Length == 0 || !_settings.HasVault)
+        if (!_settings.HasVault)
         {
-            Close();
+            ShowStatus("请先在设置中选择 Obsidian 库。", isError: true);
             return;
         }
 
@@ -464,18 +485,28 @@ public sealed partial class QuickAddWindow : Window
             var tasks = snapshot.Tasks.ToList();
             tasks.Add(new DayTask { Text = text, Category = category });
             DailyNoteStore.Write(_settings, _date, tasks);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus("保存失败：" + ex.Message, isError: true);
+            return;
+        }
 
-            if (_time is TimeOnly clock)
+        if (_time is TimeOnly clock)
+        {
+            try
+            {
                 ReminderStore.SetForTask(ReminderStore.DefaultPath, null, text, _date, clock);
+            }
+            catch (Exception ex)
+            {
+                Input.Text = "";
+                ShowStatus("任务已保存，提醒设置失败：" + ex.Message, isError: true);
+                return;
+            }
         }
-        catch
-        {
-            // Best-effort. The main window surfaces write errors on its own.
-        }
-        finally
-        {
-            Close();
-        }
+
+        Close();
     }
 
     [DllImport("dwmapi.dll")]

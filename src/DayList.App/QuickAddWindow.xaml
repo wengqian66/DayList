@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Background="{StaticResource SoftCardBrush}">
         <StackPanel Padding="20,14,20,14" Spacing="10">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid x:Name="CaptureHeader" ColumnDefinitions="*,Auto">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontSize="14" Foreground="{StaticResource SoftAccentBrush}" Glyph="&#xE710;" />
                     <TextBlock
@@ -39,11 +39,8 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="6">
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{StaticResource SoftMutedInkBrush}"
-                        Text="回车保存 · Esc 取消" />
+                    <Button x:Name="SubmitButton" Content="保存" IsEnabled="False"
+                            Click="Submit_Click" Style="{StaticResource AccentButtonStyle}" CornerRadius="10" />
                     <Button
                         Width="32"
                         Height="32"
@@ -73,9 +70,10 @@
                 VerticalContentAlignment="Center"
                 PlaceholderForeground="{StaticResource SoftPlaceholderBrush}"
                 KeyDown="Input_KeyDown"
+                TextChanged="Input_TextChanged"
                 PlaceholderText="写点什么…" />
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel x:Name="CaptureTools" Orientation="Horizontal" Spacing="8">
                 <Button
                     x:Name="DateButton"
                     Padding="10,6"
@@ -135,7 +133,7 @@
                 Text="回车保存；日期、时间、分类用上面的按钮设置。"
                 TextWrapping="Wrap" />
             <TextBlock
-                x:Name="StatusText"
+                x:Name="StatusText" AutomationProperties.LiveSetting="Polite"
                 FontSize="12"
                 Foreground="{StaticResource SoftMutedInkBrush}"
                 TextWrapping="Wrap"
@@ -152,7 +150,7 @@
                     Foreground="{StaticResource SoftMutedInkBrush}"
                     Text="时间" />
                 <ComboBox
-                    x:Name="HourPicker"
+                    x:Name="HourPicker" AutomationProperties.Name="小时"
                     Width="72"
                     Height="34"
                     Style="{StaticResource SoftComboBoxStyle}" />
@@ -162,7 +160,7 @@
                     Foreground="{StaticResource SoftInkBrush}"
                     Text=":" />
                 <ComboBox
-                    x:Name="MinutePicker"
+                    x:Name="MinutePicker" AutomationProperties.Name="分钟"
                     Width="72"
                     Height="34"
                     Style="{StaticResource SoftComboBoxStyle}" />

@@ -12,24 +12,15 @@ namespace DayList;
 /// </summary>
 internal static class SoftUi
 {
-    private static Color Cream => ThemeColor("SoftCreamColor", 0xF7, 0xF2, 0xEA);
-    private static Color Paper => ThemeColor("SoftCardColor", 0xFF, 0xFB, 0xF6);
-    private static Color Line => ThemeColor("SoftLineColor", 0xE4, 0xD8, 0xC8);
-    private static Color Ink => ThemeColor("SoftInkColor", 0x3D, 0x34, 0x29);
-    private static Color Muted => ThemeColor("SoftMutedInkColor", 0x7A, 0x6F, 0x62);
-    private static Color Deep => ThemeColor("SoftCreamDeepColor", 0xF0, 0xE8, 0xDC);
+    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
+    public static bool AnimationsEnabled => SystemSettings.AnimationsEnabled;
 
-    private static Color ThemeColor(string key, byte r, byte g, byte b)
-    {
-        if (Application.Current is not null
-            && Application.Current.Resources.TryGetValue(key, out var value)
-            && value is Color color)
-        {
-            return color;
-        }
-
-        return Color.FromArgb(255, r, g, b);
-    }
+    private static Color Cream => ThemeColors.Cream;
+    private static Color Paper => ThemeColors.Paper;
+    private static Color Line => ThemeColors.Line;
+    private static Color Ink => ThemeColors.Ink;
+    private static Color Muted => ThemeColors.Muted;
+    private static Color Deep => ThemeColors.Deep;
 
     public static Style? DialogFieldStyle => StyleOf("SoftSettingsFieldStyle");
 
@@ -173,7 +164,7 @@ internal static class SoftUi
         Brush("ComboBoxItemForegroundPointerOver", Ink);
         Brush("ComboBoxItemForegroundSelected", Ink);
         Brush("ComboBoxItemForegroundSelectedUnfocused", Ink);
-        Brush("ComboBoxItemPillFillBrush", Color.FromArgb(255, 0x5B, 0x9B, 0xD5));
+        Brush("ComboBoxItemPillFillBrush", ThemeColors.Accent);
         Brush("AcrylicInAppFillColorDefaultBrush", Cream);
         Brush("AcrylicBackgroundFillColorDefaultBrush", Cream);
         Brush("SolidBackgroundFillColorBaseBrush", Cream);

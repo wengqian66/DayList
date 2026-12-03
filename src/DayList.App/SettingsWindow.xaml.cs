@@ -1,5 +1,6 @@
 using DayList.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
@@ -18,7 +19,24 @@ public sealed partial class SettingsWindow : Window
     {
         InitializeComponent();
         Title = "设置";
-        WindowChrome.Prepare(this, 560, 860, 480, 620);
+        WindowChrome.Prepare(this, 560, 720, 480, 620);
+        WindowChrome.ApplyTitleBarPalette(this, ThemeColors.Cream);
+        foreach (var palette in MorandiPalette.Options)
+        {
+            var swatch = new Border
+            {
+                Width = 52,
+                Height = 14,
+                CornerRadius = new CornerRadius(4),
+                Background = palette.CreateSwatch()
+            };
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            label.Children.Add(swatch);
+            label.Children.Add(new TextBlock { Text = palette.Name });
+            var option = new RadioButton { Content = label, Tag = palette.Id };
+            AutomationProperties.SetName(option, palette.Name);
+            AppearanceOptions.Items.Add(option);
+        }
         _seed = current.Copy();
         Fill(current.Copy());
     }
@@ -50,6 +68,8 @@ public sealed partial class SettingsWindow : Window
     private void Fill(AppSettings settings)
     {
         _filling = true;
+        AppearanceOptions.SelectedItem = AppearanceOptions.Items.OfType<RadioButton>()
+            .FirstOrDefault(option => Equals(option.Tag, settings.Appearance)) ?? AppearanceOptions.Items[0];
         VaultBox.Text = settings.VaultPath;
         FolderBox.Text = settings.DailyFolder;
         PatternBox.Text = settings.DailyFilePattern;
@@ -60,18 +80,18 @@ public sealed partial class SettingsWindow : Window
         ApiUrlBox.Text = settings.ApiBaseUrl;
         ApiKeyBox.Password = settings.ApiKey;
         ModelBox.Text = settings.ApiModel;
-        AlwaysOnTopBox.IsChecked = settings.AlwaysOnTop;
-        MinimizeToTrayBox.IsChecked = settings.MinimizeToTray;
-        StartMinimizedBox.IsChecked = settings.StartMinimizedToTray;
+        AlwaysOnTopBox.IsOn = settings.AlwaysOnTop;
+        MinimizeToTrayBox.IsOn = settings.MinimizeToTray;
+        StartMinimizedBox.IsOn = settings.StartMinimizedToTray;
         HotkeyBox.Text = string.IsNullOrWhiteSpace(settings.Hotkey)
             ? ""
             : HotkeySpec.Parse(settings.Hotkey).ToDisplay();
         QuickAddHotkeyBox.Text = string.IsNullOrWhiteSpace(settings.QuickAddHotkey)
             ? ""
             : HotkeySpec.Parse(settings.QuickAddHotkey).ToDisplay();
-        ReminderSoundBox.IsChecked = settings.ReminderSound;
-        ReminderToastOnlyBox.IsChecked = settings.ReminderToastOnly;
-        ConfettiBox.IsChecked = settings.ConfettiEnabled;
+        ReminderSoundBox.IsOn = settings.ReminderSound;
+        ReminderToastOnlyBox.IsOn = settings.ReminderToastOnly;
+        ConfettiBox.IsOn = settings.ConfettiEnabled;
         _filling = false;
         UpdatePreview();
     }
@@ -80,24 +100,26 @@ public sealed partial class SettingsWindow : Window
     {
         var draft = new AppSettings
         {
+            Appearance = (AppearanceOptions.SelectedItem as RadioButton)?.Tag as string ?? MorandiPalette.Options[0].Id,
             VaultPath = VaultBox.Text ?? "",
             DailyFolder = FolderBox.Text ?? "",
             DailyFilePattern = PatternBox.Text ?? "",
             SectionHeading = _seed.SectionHeading,
             InspirationHeading = string.IsNullOrWhiteSpace(InspirationBox.Text) ? "## 灵感" : InspirationBox.Text,
-            ReminderSound = ReminderSoundBox.IsChecked == true,
-            ReminderToastOnly = ReminderToastOnlyBox.IsChecked == true,
-            ConfettiEnabled = ConfettiBox.IsChecked == true,
+            ReminderSound = ReminderSoundBox.IsOn,
+            ReminderToastOnly = ReminderToastOnlyBox.IsOn,
+            ConfettiEnabled = ConfettiBox.IsOn,
             ReportFolder = ReportFolderBox.Text ?? "",
             ReportFilePattern = ReportPatternBox.Text ?? "",
             ApiBaseUrl = ApiUrlBox.Text ?? "",
             ApiKey = ApiKeyBox.Password ?? "",
             ApiModel = ModelBox.Text ?? "",
-            AlwaysOnTop = AlwaysOnTopBox.IsChecked == true,
-            MinimizeToTray = MinimizeToTrayBox.IsChecked == true,
-            StartMinimizedToTray = StartMinimizedBox.IsChecked == true,
+            AlwaysOnTop = AlwaysOnTopBox.IsOn,
+            MinimizeToTray = MinimizeToTrayBox.IsOn,
+            StartMinimizedToTray = StartMinimizedBox.IsOn,
             Hotkey = HotkeyBox.Text ?? "",
             QuickAddHotkey = QuickAddHotkeyBox.Text ?? "",
+            IgnoredUpdateVersion = _seed.IgnoredUpdateVersion,
             FocusMinutes = _seed.FocusMinutes,
             BreakMinutes = _seed.BreakMinutes,
             WindowLeft = _seed.WindowLeft,
@@ -205,6 +227,9 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
+        TestConnectionButton.IsEnabled = false;
+        ConnectionRing.Visibility = Visibility.Visible;
+        ConnectionRing.IsActive = true;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, ChatProtocol.Endpoint(draft.ApiBaseUrl));
@@ -234,6 +259,12 @@ public sealed partial class SettingsWindow : Window
             TestResultText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xB3, 0x3A, 0x3A));
             TestResultText.Text = "连接失败：" + ex.Message;
         }
+        finally
+        {
+            ConnectionRing.IsActive = false;
+            ConnectionRing.Visibility = Visibility.Collapsed;
+            TestConnectionButton.IsEnabled = true;
+        }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -242,14 +273,17 @@ public sealed partial class SettingsWindow : Window
         try
         {
             draft = ReadDraft();
-            if (!Directory.Exists(draft.VaultPath))
+            if (!string.IsNullOrEmpty(draft.VaultPath))
             {
-                ErrorText.Text = "找不到这个库文件夹。";
-                return;
+                if (!Directory.Exists(draft.VaultPath))
+                {
+                    ErrorText.Text = "找不到这个库文件夹。";
+                    return;
+                }
+                _ = VaultLayout.Daily(draft, DateOnly.FromDateTime(DateTime.Now));
+                _ = VaultLayout.Report(draft, DateOnly.FromDateTime(DateTime.Now));
             }
 
-            _ = VaultLayout.Daily(draft, DateOnly.FromDateTime(DateTime.Now));
-            _ = VaultLayout.Report(draft, DateOnly.FromDateTime(DateTime.Now));
             if (!string.IsNullOrWhiteSpace(draft.ApiBaseUrl))
             {
                 if (!Uri.TryCreate(draft.ApiBaseUrl, UriKind.Absolute, out var uri)

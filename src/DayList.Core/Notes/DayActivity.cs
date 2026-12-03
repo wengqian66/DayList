@@ -20,10 +20,10 @@ public static class DayActivityScan
 
         for (var day = first; day <= last; day = day.AddDays(1))
         {
-            DailyNoteSnapshot snapshot;
+            IReadOnlyList<DayTask> tasks;
             try
             {
-                snapshot = DailyNoteStore.Read(settings, day);
+                tasks = DailyNoteStore.ReadTasks(settings, day);
             }
             catch
             {
@@ -33,7 +33,7 @@ public static class DayActivityScan
 
             var total = 0;
             var done = 0;
-            foreach (var task in snapshot.Tasks)
+            foreach (var task in tasks)
             {
                 if (string.IsNullOrWhiteSpace(task.Text) && task.Attachments.Count == 0)
                     continue;
