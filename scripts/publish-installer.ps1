@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Publish DayList self-contained win-x64 and build DayList-Setup.exe with Inno Setup.
 
@@ -29,7 +29,15 @@ foreach ($c in @(
     "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe",
     "$env:ProgramFiles\dotnet\dotnet.exe"
 )) {
-    if ($c -and (Test-Path $c)) { $dotnet = $c; break }
+    if (-not $c -or -not (Test-Path $c)) { continue }
+
+    # A machine can carry a runtime-only host on PATH (e.g. .NET 9) while the SDK lives
+    # elsewhere; that host fails with "No .NET SDKs were found", so check before choosing.
+    $sdks = & $c --list-sdks 2>$null
+    if ($LASTEXITCODE -eq 0 -and $sdks) {
+        $dotnet = $c
+        break
+    }
 }
 if (-not $dotnet) { throw "dotnet not found. Install .NET 8 SDK." }
 
