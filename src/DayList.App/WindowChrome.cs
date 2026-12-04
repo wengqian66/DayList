@@ -101,6 +101,13 @@ internal static class WindowChrome
         {
             var area = window.AppWindow.Position;
             var size = window.AppWindow.Size;
+
+            // Closing from the tray menu can happen while the window is still minimized.
+            // Windows then reports icon-sized bounds (160x28 here), which would shrink the
+            // next launch to the minimum size, so keep the last good placement instead.
+            if (size.Width < 400 || size.Height < 300)
+                return;
+
             // Don't persist the minimized/hidden sentinel (-32000, -32000) or a
             // position that would restore off-screen; keep the last good value.
             if (IsVisibleOnScreen(area.X, area.Y, size.Width, size.Height))
