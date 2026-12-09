@@ -26,6 +26,14 @@ internal static class SoftUi
 
     public static Style? MenuFlyoutPresenterStyle => StyleOf("SoftMenuFlyoutPresenterStyle");
 
+    /// <summary>
+    /// The app-level brush for a palette key. Controls built here must keep this shared
+    /// instance, never a copy: the palette repaints it in place when the appearance
+    /// changes, and a copy would hold the previous theme until the app restarts.
+    /// </summary>
+    private static SolidColorBrush Shared(string paletteKey, Color fallback) =>
+        ThemeColors.SharedBrush(paletteKey, fallback.R, fallback.G, fallback.B);
+
     public static ContentDialog CreateDialog(
         XamlRoot xamlRoot,
         string title,
@@ -39,7 +47,7 @@ internal static class SoftUi
 
         var shell = new Border
         {
-            Background = new SolidColorBrush(Cream),
+            Background = Shared("SoftCreamBrush", Cream),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(0),
             Child = content as UIElement
@@ -54,11 +62,11 @@ internal static class SoftUi
             DefaultButton = defaultButton,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Default,
-            Background = new SolidColorBrush(Cream),
-            BorderBrush = new SolidColorBrush(Line),
+            Background = Shared("SoftCreamBrush", Cream),
+            BorderBrush = Shared("SoftLineBrush", Line),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16),
-            Foreground = new SolidColorBrush(Ink)
+            Foreground = Shared("SoftInkBrush", Ink)
         };
 
         ForceCreamResources(dialog.Resources);
@@ -96,9 +104,9 @@ internal static class SoftUi
             MaxHeight = maxHeight,
             FontSize = 14,
             RequestedTheme = ElementTheme.Default,
-            Background = new SolidColorBrush(Paper),
-            Foreground = new SolidColorBrush(Ink),
-            BorderBrush = new SolidColorBrush(Line),
+            Background = Shared("SoftCardBrush", Paper),
+            Foreground = Shared("SoftInkBrush", Ink),
+            BorderBrush = Shared("SoftLineBrush", Line),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10, 8, 10, 8)
@@ -116,7 +124,7 @@ internal static class SoftUi
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = maxWidth,
             FontSize = 13,
-            Foreground = new SolidColorBrush(Ink),
+            Foreground = Shared("SoftInkBrush", Ink),
             LineHeight = 22
         };
     }
@@ -128,9 +136,9 @@ internal static class SoftUi
             return;
 
         combo.RequestedTheme = ElementTheme.Default;
-        combo.Background = new SolidColorBrush(Paper);
-        combo.Foreground = new SolidColorBrush(Ink);
-        combo.BorderBrush = new SolidColorBrush(Line);
+        combo.Background = Shared("SoftCardBrush", Paper);
+        combo.Foreground = Shared("SoftInkBrush", Ink);
+        combo.BorderBrush = Shared("SoftLineBrush", Line);
         combo.CornerRadius = new CornerRadius(14);
 
         // Popup reads these ThemeResources from the ComboBox's resource lookup.
@@ -142,34 +150,44 @@ internal static class SoftUi
             combo.ItemContainerStyle = itemStyle;
     }
 
+    /// <summary>
+    /// A ComboBox builds its field and drop-down from these theme resources on the
+    /// control itself, so every entry here is the shared palette brush, not a snapshot.
+    /// </summary>
     private static void ForceComboDropDownResources(ResourceDictionary resources)
     {
-        void Brush(string key, Color color) => resources[key] = new SolidColorBrush(color);
+        void Set(string key, string paletteKey, Color fallback) =>
+            resources[key] = Shared(paletteKey, fallback);
 
-        Brush("ComboBoxDropDownBackground", Cream);
-        Brush("ComboBoxDropDownBackgroundPointerOver", Deep);
-        Brush("ComboBoxDropDownBackgroundPointerPressed", Line);
-        Brush("ComboBoxDropDownBorderBrush", Line);
-        Brush("ComboBoxDropDownForeground", Ink);
-        Brush("ComboBoxPopupBackgroundThemeBrush", Cream);
-        Brush("ComboBoxPopupBorderThemeBrush", Line);
-        Brush("ComboBoxPopupForegroundThemeBrush", Ink);
-        Brush("ComboBoxItemBackground", Cream);
-        Brush("ComboBoxItemBackgroundPointerOver", Deep);
-        Brush("ComboBoxItemBackgroundPressed", Line);
-        Brush("ComboBoxItemBackgroundSelected", Deep);
-        Brush("ComboBoxItemBackgroundSelectedPointerOver", Deep);
-        Brush("ComboBoxItemBackgroundSelectedUnfocused", Deep);
-        Brush("ComboBoxItemForeground", Ink);
-        Brush("ComboBoxItemForegroundPointerOver", Ink);
-        Brush("ComboBoxItemForegroundSelected", Ink);
-        Brush("ComboBoxItemForegroundSelectedUnfocused", Ink);
-        Brush("ComboBoxItemPillFillBrush", ThemeColors.Accent);
-        Brush("AcrylicInAppFillColorDefaultBrush", Cream);
-        Brush("AcrylicBackgroundFillColorDefaultBrush", Cream);
-        Brush("SolidBackgroundFillColorBaseBrush", Cream);
-        Brush("LayerFillColorDefaultBrush", Cream);
-        Brush("LayerFillColorAltBrush", Cream);
+        Set("ComboBoxBackground", "SoftCreamBrush", Cream);
+        Set("ComboBoxBackgroundPointerOver", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxBackgroundPressed", "SoftLineBrush", Line);
+        Set("ComboBoxBorderBrush", "SoftLineBrush", Line);
+        Set("ComboBoxBorderBrushPointerOver", "SoftLineBrush", Line);
+        Set("ComboBoxDropDownBackground", "SoftCreamBrush", Cream);
+        Set("ComboBoxDropDownBackgroundPointerOver", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxDropDownBackgroundPointerPressed", "SoftLineBrush", Line);
+        Set("ComboBoxDropDownBorderBrush", "SoftLineBrush", Line);
+        Set("ComboBoxDropDownForeground", "SoftInkBrush", Ink);
+        Set("ComboBoxPopupBackgroundThemeBrush", "SoftCreamBrush", Cream);
+        Set("ComboBoxPopupBorderThemeBrush", "SoftLineBrush", Line);
+        Set("ComboBoxPopupForegroundThemeBrush", "SoftInkBrush", Ink);
+        Set("ComboBoxItemBackground", "SoftCreamBrush", Cream);
+        Set("ComboBoxItemBackgroundPointerOver", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxItemBackgroundPressed", "SoftLineBrush", Line);
+        Set("ComboBoxItemBackgroundSelected", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxItemBackgroundSelectedPointerOver", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxItemBackgroundSelectedUnfocused", "SoftCreamDeepBrush", Deep);
+        Set("ComboBoxItemForeground", "SoftInkBrush", Ink);
+        Set("ComboBoxItemForegroundPointerOver", "SoftInkBrush", Ink);
+        Set("ComboBoxItemForegroundSelected", "SoftInkBrush", Ink);
+        Set("ComboBoxItemForegroundSelectedUnfocused", "SoftInkBrush", Ink);
+        Set("ComboBoxItemPillFillBrush", "SoftAccentBrush", ThemeColors.Accent);
+        Set("AcrylicInAppFillColorDefaultBrush", "SoftCreamBrush", Cream);
+        Set("AcrylicBackgroundFillColorDefaultBrush", "SoftCreamBrush", Cream);
+        Set("SolidBackgroundFillColorBaseBrush", "SoftCreamBrush", Cream);
+        Set("LayerFillColorDefaultBrush", "SoftCreamBrush", Cream);
+        Set("LayerFillColorAltBrush", "SoftCreamBrush", Cream);
     }
 
     public static void StyleMenuFlyout(MenuFlyout flyout)
@@ -189,8 +207,8 @@ internal static class SoftUi
             {
                 Setters =
                 {
-                    new Setter(Control.BackgroundProperty, new SolidColorBrush(Cream)),
-                    new Setter(Control.BorderBrushProperty, new SolidColorBrush(Line)),
+                    new Setter(Control.BackgroundProperty, Shared("SoftCreamBrush", Cream)),
+                    new Setter(Control.BorderBrushProperty, Shared("SoftLineBrush", Line)),
                     new Setter(Control.BorderThicknessProperty, new Thickness(1)),
                     new Setter(Control.CornerRadiusProperty, new CornerRadius(12)),
                     new Setter(Control.PaddingProperty, new Thickness(4)),
@@ -202,32 +220,34 @@ internal static class SoftUi
 
     private static void ForceCreamResources(ResourceDictionary resources)
     {
-        void Brush(string key, Color color) => resources[key] = new SolidColorBrush(color);
+        void Set(string key, string paletteKey, Color fallback) =>
+            resources[key] = Shared(paletteKey, fallback);
 
-        Brush("ContentDialogBackground", Cream);
-        Brush("ContentDialogTopOverlay", Cream);
-        Brush("ContentDialogBorderBrush", Line);
-        Brush("ContentDialogForeground", Ink);
-        Brush("ContentDialogSeparatorBorderBrush", Line);
-        Brush("ContentDialogSmokeFill", Color.FromArgb(140, 0x3D, 0x34, 0x29));
-        Brush("SolidBackgroundFillColorBaseBrush", Cream);
-        Brush("LayerFillColorAltBrush", Cream);
-        Brush("CardBackgroundFillColorDefaultBrush", Paper);
-        Brush("CardBackgroundFillColorSecondaryBrush", Cream);
-        Brush("TextFillColorPrimaryBrush", Ink);
-        Brush("TextFillColorSecondaryBrush", Muted);
-        Brush("ButtonBackground", Deep);
-        Brush("ButtonBackgroundPointerOver", Paper);
-        Brush("ButtonBackgroundPressed", Line);
-        Brush("ButtonForeground", Ink);
-        Brush("ButtonBorderBrush", Line);
-        Brush("ControlFillColorDefaultBrush", Paper);
-        Brush("ControlFillColorSecondaryBrush", Deep);
-        Brush("TextControlBackground", Paper);
-        Brush("TextControlBackgroundFocused", Paper);
-        Brush("TextControlBorderBrush", Line);
-        Brush("TextControlForeground", Ink);
-        Brush("TextControlPlaceholderForeground", Muted);
+        Set("ContentDialogBackground", "SoftCreamBrush", Cream);
+        Set("ContentDialogTopOverlay", "SoftCreamBrush", Cream);
+        Set("ContentDialogBorderBrush", "SoftLineBrush", Line);
+        Set("ContentDialogForeground", "SoftInkBrush", Ink);
+        Set("ContentDialogSeparatorBorderBrush", "SoftLineBrush", Line);
+        // Scrim stays neutral: it dims the window behind the sheet in every palette.
+        resources["ContentDialogSmokeFill"] = new SolidColorBrush(Color.FromArgb(140, 0x3D, 0x34, 0x29));
+        Set("SolidBackgroundFillColorBaseBrush", "SoftCreamBrush", Cream);
+        Set("LayerFillColorAltBrush", "SoftCreamBrush", Cream);
+        Set("CardBackgroundFillColorDefaultBrush", "SoftCardBrush", Paper);
+        Set("CardBackgroundFillColorSecondaryBrush", "SoftCreamBrush", Cream);
+        Set("TextFillColorPrimaryBrush", "SoftInkBrush", Ink);
+        Set("TextFillColorSecondaryBrush", "SoftMutedInkBrush", Muted);
+        Set("ButtonBackground", "SoftCreamDeepBrush", Deep);
+        Set("ButtonBackgroundPointerOver", "SoftCardBrush", Paper);
+        Set("ButtonBackgroundPressed", "SoftLineBrush", Line);
+        Set("ButtonForeground", "SoftInkBrush", Ink);
+        Set("ButtonBorderBrush", "SoftLineBrush", Line);
+        Set("ControlFillColorDefaultBrush", "SoftCardBrush", Paper);
+        Set("ControlFillColorSecondaryBrush", "SoftCreamDeepBrush", Deep);
+        Set("TextControlBackground", "SoftCardBrush", Paper);
+        Set("TextControlBackgroundFocused", "SoftCardBrush", Paper);
+        Set("TextControlBorderBrush", "SoftLineBrush", Line);
+        Set("TextControlForeground", "SoftInkBrush", Ink);
+        Set("TextControlPlaceholderForeground", "SoftMutedInkBrush", Muted);
     }
 
     private static void StyleContent(object content)
@@ -236,21 +256,21 @@ internal static class SoftUi
         {
             case TextBox box:
                 box.RequestedTheme = ElementTheme.Default;
-                box.Background = new SolidColorBrush(Paper);
-                box.Foreground = new SolidColorBrush(Ink);
-                box.BorderBrush = new SolidColorBrush(Line);
+                box.Background = Shared("SoftCardBrush", Paper);
+                box.Foreground = Shared("SoftInkBrush", Ink);
+                box.BorderBrush = Shared("SoftLineBrush", Line);
                 if (box.Style is null && DialogFieldStyle is Style field)
                     box.Style = field;
                 break;
             case TextBlock block:
-                block.Foreground = new SolidColorBrush(Ink);
+                block.Foreground = Shared("SoftInkBrush", Ink);
                 break;
             case ScrollViewer scroll when scroll.Content is not null:
-                scroll.Background = new SolidColorBrush(Cream);
+                scroll.Background = Shared("SoftCreamBrush", Cream);
                 StyleContent(scroll.Content);
                 break;
             case Panel panel:
-                panel.Background = new SolidColorBrush(Cream);
+                panel.Background = Shared("SoftCreamBrush", Cream);
                 foreach (var child in panel.Children)
                     StyleContent(child);
                 break;

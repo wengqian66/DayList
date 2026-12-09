@@ -109,7 +109,7 @@ public sealed partial class MainPage : Page
     private bool _recordWindowReady;
     private Brush? _markedDayBrush;
     private Brush? _clearDayBrush;
-    private static readonly Color CalendarMarkDot = Color.FromArgb(255, 0x8C, 0x6A, 0x45);
+    private static Color CalendarMarkDot => ThemeColors.AmberInk;
 
     public MainPage()
     {
@@ -1429,7 +1429,7 @@ public sealed partial class MainPage : Page
         if (Application.Current.Resources.TryGetValue("SoftCalendarMarkedBrush", out var value) && value is Brush brush)
             _markedDayBrush = brush;
         else
-            _markedDayBrush = new SolidColorBrush(Color.FromArgb(255, 0xE4, 0xCD, 0xB4));
+            _markedDayBrush = new SolidColorBrush(ThemeColors.Amber);
         return _markedDayBrush;
     }
 

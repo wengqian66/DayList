@@ -96,7 +96,7 @@ public sealed class SoftCard : ContentControl
         var sprite = compositor.CreateSpriteVisual();
         sprite.Size = size;
         sprite.Offset = new System.Numerics.Vector3((float)origin.X, (float)origin.Y, 0);
-        sprite.Brush = compositor.CreateColorBrush(Color.FromArgb(255, 255, 251, 246));
+        sprite.Brush = compositor.CreateColorBrush(ThemeColors.Paper);
         try
         {
             sprite.Clip = compositor.CreateGeometricClip(geometry);
@@ -110,7 +110,7 @@ public sealed class SoftCard : ContentControl
         shadow.BlurRadius = blur;
         shadow.Opacity = opacity;
         shadow.Offset = new System.Numerics.Vector3(0, y, 0);
-        shadow.Color = Color.FromArgb(255, 0x3D, 0x34, 0x29);
+        shadow.Color = ThemeColors.Ink;
         try
         {
             shadow.SourcePolicy = CompositionDropShadowSourcePolicy.InheritFromVisualContent;

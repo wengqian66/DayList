@@ -25,7 +25,29 @@ internal static class ThemeColors
 
     public static Color Selection => Get("SoftNavSelectedBrush", 0xE7, 0xD9, 0xC4);
 
+    /// <summary>Attention tint: warnings, overdue items, the paused focus clock.</summary>
+    public static Color Amber => Get("SoftAmberBrush", 0xF3, 0xE0, 0xC4);
+
+    public static Color AmberInk => Get("SoftAmberInkBrush", 0x8A, 0x5A, 0x20);
+
     public static SolidColorBrush Brush(Color color) => new(color);
+
+    /// <summary>
+    /// A live brush for controls built in code. Hand back the app-level palette brush
+    /// itself — the palette repaints that instance in place, so a control that keeps
+    /// its own copy of the color would keep the previous theme until restarted.
+    /// </summary>
+    public static SolidColorBrush SharedBrush(string key, byte r, byte g, byte b)
+    {
+        if (Application.Current is not null
+            && Application.Current.Resources.TryGetValue(key, out var value)
+            && value is SolidColorBrush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(Color.FromArgb(255, r, g, b));
+    }
 
     private static Color Get(string key, byte r, byte g, byte b)
     {

@@ -71,8 +71,18 @@
             <SolidColorBrush x:Key="SoftNavHoverBrush" Color="#203D3429" />
             <SolidColorBrush x:Key="SoftNavPressedBrush" Color="#363D3429" />
             <SolidColorBrush x:Key="SoftCountBrush" Color="#33A89070" />
+            <!-- Text selection: palette accent at 40%, not the Windows blue default. -->
+            <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#66356C65" />
+            <SolidColorBrush x:Key="SoftDropTargetBrush" Color="#305B9BD5" />
             <SolidColorBrush x:Key="SoftClockHoverBrush" Color="#FFDFCAA8" />
             <SolidColorBrush x:Key="SoftClockPressedBrush" Color="#FFD2B68A" />
+            <!-- Completion flash: an accent wash that MorandiPalette repaints per theme. -->
+            <LinearGradientBrush x:Key="SoftSweepGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Offset="0" Color="#533DA99C" />
+                <GradientStop Offset="0.70" Color="#3046AC99" />
+                <GradientStop Offset="0.92" Color="#60DFB272" />
+                <GradientStop Offset="1" Color="#00DFB272" />
+            </LinearGradientBrush>
             <LinearGradientBrush x:Key="SoftWorkspaceGradient" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Offset="0" Color="#FFF7F2EA" />
                 <GradientStop Offset="0.62" Color="#FFF7F2EA" />
@@ -87,16 +97,7 @@
                 <Setter Property="IsHitTestVisible" Value="False" />
                 <Setter Property="Opacity" Value="0" />
                 <Setter Property="CornerRadius" Value="9" />
-                <Setter Property="Background">
-                    <Setter.Value>
-                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                            <GradientStop Offset="0" Color="#533DA99C" />
-                            <GradientStop Offset="0.70" Color="#3046AC99" />
-                            <GradientStop Offset="0.92" Color="#60DFB272" />
-                            <GradientStop Offset="1" Color="#00DFB272" />
-                        </LinearGradientBrush>
-                    </Setter.Value>
-                </Setter>
+                <Setter Property="Background" Value="{StaticResource SoftSweepGradient}" />
             </Style>
 
             <!-- Typography tokens -->
@@ -256,7 +257,7 @@
                 <Setter Property="MaxWidth" Value="160" />
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="Foreground" Value="{StaticResource SoftInkBrush}" />
-                <Setter Property="SelectionHighlightColor" Value="#665B9BD5" />
+                <Setter Property="SelectionHighlightColor" Value="{StaticResource TextControlSelectionHighlightColor}" />
             </Style>
             <Style x:Key="SoftSettingsCardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource SoftCardBrush}" />
@@ -408,6 +409,13 @@
             <!-- Force ComboBox popup off acrylic white -->
             <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="{ThemeResource SoftCreamColor}" />
             <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="{ThemeResource SoftCreamColor}" />
+            <!-- Closed ComboBox: the template paints these, not the control Background,
+                 so they need the same palette colors as the cream surfaces. -->
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="{ThemeResource SoftCreamColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{ThemeResource SoftCreamDeepColor}" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{ThemeResource SoftLineColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{ThemeResource SoftLineColor}" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{ThemeResource SoftLineColor}" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{ThemeResource SoftCreamColor}" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackgroundPointerOver" Color="{ThemeResource SoftCreamDeepColor}" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackgroundPointerPressed" Color="{ThemeResource SoftLineColor}" />

@@ -148,9 +148,10 @@ public sealed class TaskRow : INotifyPropertyChanged
         }
     }
 
-    public Brush RowBackground => _isDropTarget ? DropBrush : ClearBrush;
+    public Brush RowBackground => _isDropTarget ? DropTargetBrush() : ClearBrush;
 
-    private static readonly SolidColorBrush DropBrush = new(Color.FromArgb(48, 0x5B, 0x9B, 0xD5));
+    // Shared palette brush, so a drag highlight follows a theme switch like the rest.
+    private static Brush DropTargetBrush() => ThemeColors.SharedBrush("SoftDropTargetBrush", 0x30, 0x5B, 0x9B);
 
     private static readonly SolidColorBrush ClearBrush = new(Color.FromArgb(0, 0, 0, 0));
 
@@ -257,7 +258,7 @@ public static class CategoryAccent
         }
 
         if (DayTaskCategory.IsUncategorized(category))
-            return Color.FromArgb(255, 0xA8, 0xA0, 0x96);
+            return ThemeColors.Muted;
 
         unchecked
         {

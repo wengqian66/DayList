@@ -39,6 +39,13 @@ internal sealed record MorandiPalette(
         var accent = Rgb(palette.Accent);
         var ink = Rgb(palette.Ink);
 
+        // Attention tint (overdue panel, AI plan chip, paused focus clock, calendar
+        // marks, warning infobar). It is mixed from the palette — a deeper step than
+        // the nav-selected tint, softened with the card paper — so switching the
+        // appearance never leaves the previous theme's straw behind.
+        var amber = Mix(Mix(selection, accent, 0.55), Rgb(palette.Paper), 0.45);
+        var amberInk = Mix(accent, ink, 0.55);
+
         // Existing controls hold these brush instances through StaticResource.
         void Paint(Color color, params string[] keys)
         {
@@ -47,17 +54,21 @@ internal sealed record MorandiPalette(
         }
 
         Paint(canvas, "SoftCreamBrush", "SoftCalendarDayBrush", "MenuFlyoutPresenterBackground",
-            "MenuFlyoutItemBackground", "AcrylicInAppFillColorDefaultBrush", "ComboBoxDropDownBackground",
-            "ComboBoxItemBackground");
+            "MenuFlyoutItemBackground", "AcrylicInAppFillColorDefaultBrush", "AcrylicBackgroundFillColorDefaultBrush",
+            "ComboBoxBackground", "ComboBoxDropDownBackground", "ComboBoxItemBackground");
         Paint(surface, "SoftCreamDeepBrush", "SoftCalendarChromeBrush", "MenuFlyoutItemBackgroundPointerOver",
-            "MenuFlyoutItemBackgroundFocused", "ButtonBackgroundPointerOver", "ComboBoxDropDownBackgroundPointerOver",
-            "ComboBoxItemBackgroundPointerOver", "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedUnfocused",
-            "SoftHeat0Brush");
+            "MenuFlyoutItemBackgroundFocused", "ButtonBackgroundPointerOver", "ComboBoxBackgroundPointerOver",
+            "ComboBoxDropDownBackgroundPointerOver", "ComboBoxItemBackgroundPointerOver",
+            "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedUnfocused", "SoftHeat0Brush");
         Paint(Rgb(palette.Paper), "SoftCardBrush", "SoftInfoBarSuccessBrush", "SoftInfoBarErrorBrush",
             "SoftInfoBarInformationalBrush");
         Paint(Rgb(palette.Line), "SoftLineBrush", "SoftPinCheckedBorderBrush", "MenuFlyoutPresenterBorderBrush",
-            "MenuFlyoutItemBackgroundPressed", "ButtonBackgroundPressed", "ComboBoxDropDownBackgroundPointerPressed",
+            "MenuFlyoutItemBackgroundPressed", "ButtonBackgroundPressed", "ComboBoxBackgroundPressed",
+            "ComboBoxBorderBrush", "ComboBoxBorderBrushPointerOver", "ComboBoxDropDownBackgroundPointerPressed",
             "ComboBoxDropDownBorderBrush", "ComboBoxItemBackgroundPressed");
+        Paint(amber, "SoftAmberBrush", "SoftCalendarMarkedBrush", "SoftInfoBarWarningBrush");
+        Paint(amberInk, "SoftAmberInkBrush");
+
         Paint(ink, "SoftInkBrush", "MenuFlyoutItemForeground", "MenuFlyoutItemForegroundPointerOver",
             "MenuFlyoutItemForegroundPressed", "ButtonForegroundPointerOver", "ButtonForegroundPressed",
             "ComboBoxDropDownForeground", "ComboBoxItemForeground", "ComboBoxItemForegroundPointerOver",
@@ -76,6 +87,8 @@ internal sealed record MorandiPalette(
         Paint(Color.FromArgb(0x20, ink.R, ink.G, ink.B), "SoftNavHoverBrush");
         Paint(Color.FromArgb(0x36, ink.R, ink.G, ink.B), "SoftNavPressedBrush");
         Paint(Color.FromArgb(0x30, accent.R, accent.G, accent.B), "SoftCountBrush");
+        Paint(Color.FromArgb(0x66, accent.R, accent.G, accent.B), "TextControlSelectionHighlightColor");
+        Paint(Color.FromArgb(0x30, accent.R, accent.G, accent.B), "SoftDropTargetBrush");
 
         var workspace = ((LinearGradientBrush)resources["SoftWorkspaceGradient"]).GradientStops;
         workspace[0].Color = Rgb(palette.Paper);
@@ -84,6 +97,13 @@ internal sealed record MorandiPalette(
         var sidebar = ((LinearGradientBrush)resources["SoftSidebarGradient"]).GradientStops;
         sidebar[0].Color = surface;
         sidebar[1].Color = Mix(surface, selection, 0.52);
+
+        // Completion sweep: accent fading into the attention tint.
+        var sweep = ((LinearGradientBrush)resources["SoftSweepGradient"]).GradientStops;
+        sweep[0].Color = Color.FromArgb(0x53, accent.R, accent.G, accent.B);
+        sweep[1].Color = Color.FromArgb(0x30, accent.R, accent.G, accent.B);
+        sweep[2].Color = Color.FromArgb(0x60, amber.R, amber.G, amber.B);
+        sweep[3].Color = Color.FromArgb(0x00, amber.R, amber.G, amber.B);
     }
 
     private static Color Rgb(uint value) => Color.FromArgb(255, (byte)(value >> 16), (byte)(value >> 8), (byte)value);

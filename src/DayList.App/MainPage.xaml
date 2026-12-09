@@ -539,7 +539,7 @@
                         Visibility="Collapsed"
                         Text="" />
                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="14" Foreground="#E8A06F" Glyph="&#xE706;" />
+                        <FontIcon FontSize="14" Foreground="{StaticResource SoftAccentBrush}" Glyph="&#xE706;" />
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="15"
@@ -1028,7 +1028,7 @@
                     x:Name="OverduePanel"
                     Padding="12,8"
                     Background="{StaticResource SoftAmberBrush}"
-                    BorderBrush="#F0E6C8A0"
+                    BorderBrush="{StaticResource SoftLineBrush}"
                     BorderThickness="1"
                     CornerRadius="14"
                     Visibility="Collapsed">
