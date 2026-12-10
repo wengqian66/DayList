@@ -1,8 +1,8 @@
-﻿; DayList installer — Inno Setup 6
+; DayList installer — Inno Setup 6
 ; Built by scripts/publish-installer.ps1
 #define MyAppName "DayList"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.1"
+  #define MyAppVersion "1.3.2"
 #endif
 #define MyAppPublisher "DayList"
 #define MyAppExeName "DayList.exe"
